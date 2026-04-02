@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teaching AI to Race — 4-Day RL Course</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; background: #0D0D0D; color: #fff; font-family: Calibri, 'Segoe UI', Arial, sans-serif; }
+
+.deck { position: relative; width: 100vw; height: 100vh; }
+.slide {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 60px 80px; opacity: 0; pointer-events: none;
+  transition: opacity 0.45s ease; text-align: center;
+}
+.slide.active { opacity: 1; pointer-events: auto; }
+.slide.dark { background: #0D0D0D; }
+.slide.content { background: #1A1A1A; }
+
+h1, h2, .section-title { font-family: 'Arial Black', Impact, 'Helvetica Neue', sans-serif; text-transform: uppercase; letter-spacing: 2px; }
+h1 { font-size: 3.2rem; line-height: 1.1; }
+h2 { font-size: 2.2rem; margin-bottom: 30px; }
+h3 { font-size: 1.4rem; font-weight: 600; margin-bottom: 12px; color: #E8003D; }
+p, li { font-size: 1.15rem; line-height: 1.7; color: #ccc; }
+.accent { color: #E8003D; }
+.subtitle { font-size: 1.3rem; color: #999; margin-top: 12px; font-family: Calibri, Arial, sans-serif; text-transform: none; letter-spacing: 0; }
+.section-title { font-size: 3.5rem; color: #E8003D; text-shadow: 0 0 40px rgba(232,0,61,0.3); }
+.section-sub { font-size: 1.5rem; color: #666; margin-top: 15px; font-family: Calibri, Arial, sans-serif; text-transform: none; }
+.day-badge {
+  display: inline-block; background: #E8003D; color: #fff; padding: 6px 20px;
+  border-radius: 4px; font-size: 0.9rem; font-weight: 700; margin-bottom: 20px;
+  letter-spacing: 3px; text-transform: uppercase;
+}
+.cols { display: flex; gap: 40px; width: 100%; max-width: 1100px; justify-content: center; flex-wrap: wrap; }
+.col { flex: 1; min-width: 240px; text-align: left; }
+.full { width: 100%; max-width: 1100px; text-align: left; }
+ul { list-style: none; padding-left: 0; }
+ul li::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #E8003D; border-radius: 50%; margin-right: 12px; vertical-align: middle; }
+.stats { display: flex; gap: 30px; justify-content: center; margin: 30px 0; flex-wrap: wrap; }
+.stat {
+  background: rgba(232,0,61,0.1); border: 2px solid #E8003D; border-radius: 12px;
+  padding: 24px 32px; text-align: center; min-width: 160px;
+}
+.stat .num { font-size: 2.8rem; font-family: 'Arial Black', Impact, sans-serif; color: #E8003D; }
+.stat .label { font-size: 0.9rem; color: #999; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+.code-block {
+  background: #111; border: 1px solid #333; border-radius: 8px;
+  padding: 24px 30px; font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 1.05rem; color: #0f0; text-align: left; max-width: 700px;
+  margin: 20px auto; line-height: 1.8;
+}
+.code-block .comment { color: #666; }
+.pipeline { display: flex; align-items: center; gap: 0; justify-content: center; flex-wrap: wrap; margin: 25px 0; }
+.pipe-box {
+  background: #1A1A1A; border: 2px solid #E8003D; border-radius: 8px;
+  padding: 14px 18px; text-align: center; font-size: 0.85rem; min-width: 100px;
+}
+.pipe-box.highlight { background: rgba(232,0,61,0.15); }
+.pipe-box .dim { font-size: 0.7rem; color: #888; display: block; margin-top: 4px; }
+.pipe-arrow { font-size: 1.5rem; color: #E8003D; padding: 0 6px; }
+.q-table { border-collapse: collapse; margin: 20px auto; }
+.q-table th, .q-table td { border: 1px solid #333; padding: 12px 20px; font-size: 1rem; }
+.q-table th { background: #E8003D; color: #fff; }
+.q-table td { background: #1A1A1A; color: #ccc; }
+.q-table .best { background: rgba(232,0,61,0.2); color: #E8003D; font-weight: 700; }
+.cmp-table { border-collapse: collapse; margin: 20px auto; width: 100%; max-width: 1000px; }
+.cmp-table th, .cmp-table td { border: 1px solid #333; padding: 10px 14px; font-size: 0.9rem; text-align: center; }
+.cmp-table th { background: #E8003D; color: #fff; font-size: 0.85rem; }
+.cmp-table td { background: #111; color: #ccc; }
+.cmp-table tr:nth-child(even) td { background: #1A1A1A; }
+.knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; max-width: 900px; margin: 20px auto; }
+.knob { background: #111; border: 1px solid #333; border-radius: 10px; padding: 18px; text-align: center; }
+.knob .knob-val { font-size: 1.6rem; font-family: 'Arial Black', sans-serif; color: #E8003D; }
+.knob .knob-label { font-size: 0.8rem; color: #888; margin-top: 6px; text-transform: uppercase; letter-spacing: 1px; }
+.progress-track { width: 80%; max-width: 600px; height: 20px; background: #222; border-radius: 10px; overflow: hidden; margin: 20px auto; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #E8003D, #ff4466); border-radius: 10px; transition: width 0.5s; }
+svg text { font-family: Calibri, Arial, sans-serif; }
+.two-box { display: flex; gap: 30px; max-width: 1000px; margin: 20px auto; flex-wrap: wrap; }
+.box-card {
+  flex: 1; min-width: 280px; background: #111; border: 1px solid #333; border-radius: 12px;
+  padding: 28px; text-align: left;
+}
+.box-card h3 { margin-bottom: 10px; }
+.curve-container { max-width: 700px; width: 100%; margin: 15px auto; }
+.checkered {
+  position: absolute; top: 0; right: 0; width: 120px; height: 100%;
+  background: repeating-conic-gradient(#222 0% 25%, transparent 0% 50%) 0 0 / 30px 30px;
+  opacity: 0.15;
+}
+.checkered-left {
+  position: absolute; top: 0; left: 0; width: 120px; height: 100%;
+  background: repeating-conic-gradient(#222 0% 25%, transparent 0% 50%) 0 0 / 30px 30px;
+  opacity: 0.15;
+}
+.speed-lines {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none;
+}
+.speed-lines::before, .speed-lines::after {
+  content: ''; position: absolute; background: linear-gradient(90deg, transparent, rgba(232,0,61,0.05), transparent);
+  height: 2px; width: 40%;
+}
+.speed-lines::before { top: 20%; left: -10%; transform: rotate(-2deg); }
+.speed-lines::after { bottom: 25%; right: -10%; transform: rotate(1deg); }
+.glow-line {
+  width: 80%; max-width: 600px; height: 3px; margin: 20px auto;
+  background: linear-gradient(90deg, transparent, #E8003D, transparent); border-radius: 2px;
+}
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin: 20px 0; }
+.podium-block { text-align: center; border-radius: 8px 8px 0 0; color: #fff; font-weight: 700; padding: 12px 24px; }
+.podium-block.p1 { background: linear-gradient(180deg, #E8003D, #aa002d); height: 160px; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 20px; }
+.podium-block.p2 { background: #333; height: 110px; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 16px; }
+.podium-block.p3 { background: #2a2a2a; height: 80px; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 12px; }
+.nav-bar {
+  position: fixed; bottom: 0; left: 0; width: 100%; height: 50px;
+  background: rgba(13,13,13,0.95); border-top: 1px solid #222;
+  display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 100;
+}
+.nav-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: #333;
+  cursor: pointer; transition: all 0.3s; border: none; padding: 0;
+}
+.nav-dot.active { background: #E8003D; transform: scale(1.3); }
+.nav-dot.section-start { width: 14px; height: 14px; }
+.slide-counter {
+  position: fixed; bottom: 60px; right: 30px; font-size: 0.85rem;
+  color: #555; z-index: 100; font-family: 'SF Mono', monospace;
+}
+.notes-panel {
+  position: fixed; bottom: 50px; left: 0; width: 100%; max-height: 180px;
+  background: rgba(0,0,0,0.95); border-top: 2px solid #E8003D;
+  padding: 16px 40px; font-size: 0.95rem; color: #ccc; z-index: 99;
+  transform: translateY(100%); transition: transform 0.3s ease;
+  overflow-y: auto; line-height: 1.6;
+}
+.notes-panel.visible { transform: translateY(0); }
+.notes-label { color: #E8003D; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+.resources { text-align: left; max-width: 600px; margin: 0 auto; }
+.resources a { color: #E8003D; text-decoration: none; font-size: 1.1rem; }
+.resources a:hover { text-decoration: underline; }
+.resources li { margin-bottom: 10px; }
+
+@media print {
+  .slide { opacity: 1 !important; pointer-events: auto !important; position: relative !important; page-break-after: always; height: auto; min-height: 100vh; }
+  .nav-bar, .slide-counter, .notes-panel { display: none !important; }
+  body { overflow: visible; }
+}
+@media (max-width: 768px) {
+  .slide { padding: 30px 24px; }
+  h1 { font-size: 2rem; } h2 { font-size: 1.5rem; }
+  .section-title { font-size: 2.2rem; }
+  .cols { flex-direction: column; gap: 20px; }
+  .stats { flex-direction: column; align-items: center; }
+  .pipeline { flex-direction: column; }
+  .pipe-arrow { transform: rotate(90deg); }
+  .two-box { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- ========== DAY 1: START YOUR ENGINES ========== -->
+
+<!-- S1: Title -->
+<div class="slide dark active" data-notes="Welcome everyone! This is a 4-day hands-on journey where you'll teach an AI to drive a race car. No prior coding or AI experience needed.">
+  <div class="checkered"></div><div class="checkered-left"></div><div class="speed-lines"></div>
+  <div class="day-badge">4-Day Course</div>
+  <h1>Teaching AI<br>to <span class="accent">Race</span></h1>
+  <div class="glow-line"></div>
+  <p class="subtitle">A Reinforcement Learning Journey</p>
+  <p class="subtitle" style="color:#666; font-size:1rem; margin-top:8px;">For Apprentices / Fur Lehrlinge</p>
+</div>
+
+<!-- S2: What is AI? -->
+<div class="slide content" data-notes="Keep this high level. Ask the class: what do YOU think AI is? Let them discuss for 2 minutes, then give these 3 sentences.">
+  <div class="day-badge">Day 1</div>
+  <h2>What is <span class="accent">AI</span>?</h2>
+  <div class="cols">
+    <div class="col" style="text-align:center;">
+      <svg width="200" height="160" viewBox="0 0 200 160">
+        <circle cx="60" cy="80" r="40" fill="none" stroke="#E8003D" stroke-width="3"/>
+        <path d="M40 65 Q60 40 80 65" fill="none" stroke="#E8003D" stroke-width="2"/>
+        <circle cx="48" cy="75" r="4" fill="#E8003D"/><circle cx="72" cy="75" r="4" fill="#E8003D"/>
+        <path d="M50 92 Q60 100 70 92" fill="none" stroke="#E8003D" stroke-width="2"/>
+        <text x="60" y="135" text-anchor="middle" fill="#888" font-size="12">BRAIN</text>
+        <line x1="100" y1="80" x2="130" y2="80" stroke="#E8003D" stroke-width="2" stroke-dasharray="5,5"/>
+        <circle cx="160" cy="80" r="30" fill="none" stroke="#666" stroke-width="2"/>
+        <circle cx="160" cy="80" r="10" fill="none" stroke="#666" stroke-width="2"/>
+        <line x1="160" y1="60" x2="160" y2="52" stroke="#666" stroke-width="2"/>
+        <line x1="160" y1="100" x2="160" y2="108" stroke="#666" stroke-width="2"/>
+        <text x="160" y="125" text-anchor="middle" fill="#888" font-size="12">STEERING</text>
+      </svg>
+    </div>
+    <div class="col" style="text-align:left;">
+      <p style="font-size:1.3rem; color:#fff; margin-bottom:16px;">AI is a computer that can <span class="accent">make decisions</span> like a human would.</p>
+      <p style="margin-bottom:16px;">Think of a racing driver: they see the track, process what's happening, and decide to steer, brake, or accelerate.</p>
+      <p>Our AI will do <em>exactly</em> that — but by looking at pixels instead of using eyes.</p>
+    </div>
+  </div>
+</div>
+
+<!-- S3: What is ML? -->
+<div class="slide content" data-notes="ML is how we actually build AI — by showing it examples and letting it find patterns. You don't program the rules; the machine discovers them.">
+  <div class="day-badge">Day 1</div>
+  <h2>What is <span class="accent">Machine Learning</span>?</h2>
+  <svg width="700" height="180" viewBox="0 0 700 180" style="margin:20px auto; display:block;">
+    <circle cx="60" cy="50" r="8" fill="#E8003D" opacity="0.7"/><circle cx="90" cy="90" r="8" fill="#E8003D" opacity="0.5"/>
+    <circle cx="40" cy="120" r="8" fill="#E8003D" opacity="0.8"/><circle cx="110" cy="70" r="8" fill="#E8003D" opacity="0.6"/>
+    <circle cx="70" cy="140" r="8" fill="#E8003D" opacity="0.4"/>
+    <text x="75" y="175" text-anchor="middle" fill="#888" font-size="13">DATA</text>
+    <defs><marker id="ah" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#E8003D"/></marker></defs>
+    <path d="M140 90 L250 90" stroke="#E8003D" stroke-width="3" marker-end="url(#ah)"/>
+    <rect x="270" y="40" width="160" height="100" rx="12" fill="none" stroke="#E8003D" stroke-width="3"/>
+    <text x="350" y="80" text-anchor="middle" fill="#fff" font-size="16" font-weight="bold">MODEL</text>
+    <text x="350" y="105" text-anchor="middle" fill="#888" font-size="12">finds patterns</text>
+    <text x="350" y="165" text-anchor="middle" fill="#888" font-size="13">LEARNING</text>
+    <path d="M450 90 L560 90" stroke="#E8003D" stroke-width="3" marker-end="url(#ah)"/>
+    <rect x="580" y="55" width="100" height="70" rx="8" fill="rgba(232,0,61,0.15)" stroke="#E8003D" stroke-width="2"/>
+    <text x="630" y="85" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">STEER</text>
+    <text x="630" y="105" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">LEFT</text>
+    <text x="630" y="165" text-anchor="middle" fill="#888" font-size="13">PREDICTION</text>
+  </svg>
+  <p style="max-width:700px; font-size:1.2rem;">Instead of programming rules, we show the machine <span class="accent">thousands of examples</span> and let it figure out the patterns.</p>
+</div>
+
+<!-- S4: 3 Types of ML -->
+<div class="slide content" data-notes="We're using RL — the agent learns by trial and error, just like learning to drive. Supervised = someone shows you, Unsupervised = find patterns, RL = learn by doing.">
+  <div class="day-badge">Day 1</div>
+  <h2>The 3 Types of <span class="accent">Machine Learning</span></h2>
+  <div class="cols" style="margin-top:20px;">
+    <div class="col" style="text-align:center;">
+      <div style="background:#111; border:1px solid #333; border-radius:12px; padding:24px; height:100%;">
+        <svg width="60" height="60" viewBox="0 0 60 60"><rect x="10" y="5" width="40" height="30" rx="4" fill="none" stroke="#E8003D" stroke-width="2"/><polygon points="25,12 25,28 38,20" fill="#E8003D"/><rect x="5" y="42" width="50" height="4" rx="2" fill="#333"/><rect x="15" y="50" width="30" height="4" rx="2" fill="#333"/></svg>
+        <h3 style="margin-top:12px;">Supervised</h3>
+        <p style="font-size:1rem;">Learning from a <strong>coach's replay</strong></p>
+        <p style="font-size:0.85rem; color:#666; margin-top:8px;">"Copy the perfect lap"</p>
+      </div>
+    </div>
+    <div class="col" style="text-align:center;">
+      <div style="background:#111; border:1px solid #333; border-radius:12px; padding:24px; height:100%;">
+        <svg width="60" height="60" viewBox="0 0 60 60"><circle cx="15" cy="20" r="6" fill="#E8003D" opacity="0.6"/><circle cx="25" cy="15" r="6" fill="#E8003D" opacity="0.8"/><circle cx="20" cy="28" r="6" fill="#E8003D" opacity="0.5"/><circle cx="42" cy="38" r="6" fill="#666" opacity="0.8"/><circle cx="48" cy="45" r="6" fill="#666" opacity="0.6"/><circle cx="38" cy="48" r="6" fill="#666" opacity="0.7"/></svg>
+        <h3 style="margin-top:12px;">Unsupervised</h3>
+        <p style="font-size:1rem;">Finding patterns in <strong>lap data</strong></p>
+        <p style="font-size:0.85rem; color:#666; margin-top:8px;">"Group similar styles"</p>
+      </div>
+    </div>
+    <div class="col" style="text-align:center;">
+      <div style="background:rgba(232,0,61,0.08); border:2px solid #E8003D; border-radius:12px; padding:24px; height:100%;">
+        <svg width="60" height="60" viewBox="0 0 60 60"><rect x="20" y="25" width="22" height="14" rx="4" fill="#E8003D"/><circle cx="25" cy="42" r="4" fill="none" stroke="#E8003D" stroke-width="2"/><circle cx="37" cy="42" r="4" fill="none" stroke="#E8003D" stroke-width="2"/><path d="M10 52 Q30 48 50 52" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="4,3"/></svg>
+        <h3 style="margin-top:12px;">Reinforcement</h3>
+        <p style="font-size:1rem;">Learning by <strong>actually driving</strong></p>
+        <p style="font-size:0.8rem; color:#E8003D; margin-top:8px; font-weight:700;">THIS IS US</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S5: RL Loop -->
+<div class="slide dark" data-notes="This is THE core concept. Draw this on the whiteboard. The agent takes actions, gets rewards, learns what works. Spend 10+ minutes here. Have students explain it back.">
+  <div class="day-badge">Day 1</div>
+  <h2>The <span class="accent">Reinforcement Learning</span> Loop</h2>
+  <svg width="600" height="320" viewBox="0 0 600 320" style="margin:20px auto; display:block;">
+    <rect x="200" y="20" width="200" height="80" rx="12" fill="rgba(232,0,61,0.15)" stroke="#E8003D" stroke-width="3"/>
+    <text x="300" y="55" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold" font-family="Arial Black,sans-serif">AGENT</text>
+    <text x="300" y="78" text-anchor="middle" fill="#ccc" font-size="13">(our AI driver)</text>
+    <rect x="200" y="220" width="200" height="80" rx="12" fill="rgba(102,102,102,0.15)" stroke="#666" stroke-width="3"/>
+    <text x="300" y="255" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold" font-family="Arial Black,sans-serif">ENVIRONMENT</text>
+    <text x="300" y="278" text-anchor="middle" fill="#ccc" font-size="13">(CarRacing-v2)</text>
+    <defs><marker id="ah2" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#666"/></marker></defs>
+    <path d="M400 60 L500 60 L500 260 L400 260" fill="none" stroke="#E8003D" stroke-width="3" marker-end="url(#ah)"/>
+    <rect x="470" y="140" width="90" height="36" rx="6" fill="#0D0D0D" stroke="#E8003D" stroke-width="1.5"/>
+    <text x="515" y="163" text-anchor="middle" fill="#E8003D" font-size="14" font-weight="bold">ACTION</text>
+    <path d="M200 260 L100 260 L100 60 L200 60" fill="none" stroke="#666" stroke-width="3" marker-end="url(#ah2)"/>
+    <rect x="30" y="120" width="90" height="36" rx="6" fill="#0D0D0D" stroke="#666" stroke-width="1.5"/>
+    <text x="75" y="143" text-anchor="middle" fill="#ccc" font-size="14" font-weight="bold">STATE</text>
+    <rect x="30" y="180" width="90" height="36" rx="6" fill="#0D0D0D" stroke="#E8003D" stroke-width="1.5"/>
+    <text x="75" y="203" text-anchor="middle" fill="#E8003D" font-size="14" font-weight="bold">REWARD</text>
+  </svg>
+  <p style="max-width:700px; color:#999; font-size:1rem;">The agent <span class="accent">acts</span>, the environment <span class="accent">responds</span> with a new state and reward. Repeat millions of times.</p>
+</div>
+
+<!-- S6: CarRacing-v2 -->
+<div class="slide content" data-notes="Show the environment running with random actions: python run.py. Point out how the car drives terribly. The 96x96 pixel input is tiny but enough for the CNN.">
+  <div class="day-badge">Day 1</div>
+  <h2>Our Goal: <span class="accent">CarRacing-v2</span></h2>
+  <svg width="200" height="200" viewBox="0 0 200 200" style="margin:15px auto; display:block;">
+    <rect x="0" y="0" width="200" height="200" rx="8" fill="#111" stroke="#333" stroke-width="2"/>
+    <path d="M30 180 Q60 120 100 100 Q140 80 170 30" fill="none" stroke="#555" stroke-width="16" stroke-linecap="round"/>
+    <path d="M30 180 Q60 120 100 100 Q140 80 170 30" fill="none" stroke="#444" stroke-width="12" stroke-linecap="round"/>
+    <rect x="90" y="90" width="16" height="22" rx="3" fill="#E8003D"/>
+    <text x="100" y="195" text-anchor="middle" fill="#555" font-size="10">Top-down view</text>
+  </svg>
+  <div class="stats">
+    <div class="stat"><div class="num">96x96</div><div class="label">Pixels Input</div></div>
+    <div class="stat"><div class="num">5</div><div class="label">Actions</div></div>
+    <div class="stat"><div class="num">+1</div><div class="label">Reward / Tile</div></div>
+  </div>
+  <p style="color:#888; font-size:0.9rem;">Actions: Do Nothing | Steer Left | Steer Right | Gas | Brake</p>
+</div>
+
+<!-- S7: Setup -->
+<div class="slide content" data-notes="Walk through each command. Help everyone get it running. Budget 30+ minutes. This is the most important moment — everyone needs a working setup before they leave.">
+  <div class="day-badge">Day 1</div>
+  <h2>Let's <span class="accent">Set Up</span></h2>
+  <div class="code-block">
+    <span class="comment"># Create a virtual environment</span><br>
+    python -m venv venv<br>
+    source venv/bin/activate<br><br>
+    <span class="comment"># Install dependencies (swig first on Mac!)</span><br>
+    brew install swig<br>
+    pip install -r requirements.txt<br><br>
+    <span class="comment"># Launch training!</span><br>
+    python train.py
+  </div>
+  <div class="glow-line"></div>
+  <p style="color:#999; font-size:1rem; margin-top:10px;">Once training starts, you'll see rewards printed every episode.</p>
+</div>
+
+<!-- S8: Day 1 Close -->
+<div class="slide dark" data-notes="Confirm everyone's training is running. It'll be terrible tomorrow — that's expected and part of the lesson. The chaos is the point.">
+  <div class="speed-lines"></div>
+  <div class="day-badge">Day 1 Complete</div>
+  <h1 style="font-size:2.5rem;">Training Launched<br><span class="accent">See You Tomorrow!</span></h1>
+  <div class="glow-line" style="margin:30px auto;"></div>
+  <div class="progress-track"><div class="progress-fill" style="width:25%;"></div></div>
+  <p style="color:#666; margin-top:10px;">Day 1 of 4</p>
+  <p style="color:#888; font-size:1.1rem; margin-top:20px;">Your agent will be terrible tomorrow. That's <span class="accent">exactly</span> the point.</p>
+</div>
+
+<!-- ========== DAY 2: UNDER THE HOOD ========== -->
+
+<!-- S9: Day 2 Title -->
+<div class="slide dark" data-notes="Welcome back! Today we look under the hood — neural networks, CNNs, and how DQN works. This is the meatiest day theoretically.">
+  <div class="checkered"></div><div class="speed-lines"></div>
+  <div class="day-badge">Day 2</div>
+  <div class="section-title">Under the Hood</div>
+  <div class="section-sub">Neural Networks, CNNs &amp; DQN</div>
+  <div class="glow-line" style="margin-top:30px;"></div>
+</div>
+
+<!-- S10: Recap -->
+<div class="slide content" data-notes="Quick 5-min recap. Ask them to explain the RL loop back to you. Who can draw it on the whiteboard?">
+  <div class="day-badge">Day 2</div>
+  <h2>Recap: <span class="accent">Day 1</span></h2>
+  <div class="pipeline" style="margin:30px auto;">
+    <div class="pipe-box">AI</div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box">Machine Learning</div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box highlight">Reinforcement Learning</div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box highlight">CarRacing-v2</div>
+  </div>
+  <p style="font-size:1.2rem; color:#fff;">The agent <span class="accent">acts</span>, gets <span class="accent">rewards</span>, and learns over time.</p>
+  <p style="color:#888; margin-top:15px;">How did your overnight training go?</p>
+</div>
+
+<!-- S11: Neural Networks -->
+<div class="slide content" data-notes="Each node is like a tiny decision-maker. Connected by weights — how strongly one neuron influences another. Together they form a brain. Don't go deep into math.">
+  <div class="day-badge">Day 2</div>
+  <h2>What is a <span class="accent">Neural Network</span>?</h2>
+  <svg width="500" height="250" viewBox="0 0 500 250" style="margin:20px auto; display:block;">
+    <text x="70" y="20" text-anchor="middle" fill="#888" font-size="13">INPUT</text>
+    <circle cx="70" cy="50" r="18" fill="none" stroke="#E8003D" stroke-width="2.5"/><circle cx="70" cy="110" r="18" fill="none" stroke="#E8003D" stroke-width="2.5"/>
+    <circle cx="70" cy="170" r="18" fill="none" stroke="#E8003D" stroke-width="2.5"/><circle cx="70" cy="230" r="18" fill="none" stroke="#E8003D" stroke-width="2.5"/>
+    <text x="250" y="20" text-anchor="middle" fill="#888" font-size="13">HIDDEN</text>
+    <circle cx="250" cy="60" r="18" fill="none" stroke="#666" stroke-width="2.5"/><circle cx="250" cy="130" r="18" fill="none" stroke="#666" stroke-width="2.5"/>
+    <circle cx="250" cy="200" r="18" fill="none" stroke="#666" stroke-width="2.5"/>
+    <text x="430" y="20" text-anchor="middle" fill="#888" font-size="13">OUTPUT</text>
+    <circle cx="430" cy="90" r="18" fill="none" stroke="#E8003D" stroke-width="2.5"/><circle cx="430" cy="170" r="18" fill="none" stroke="#E8003D" stroke-width="2.5"/>
+    <line x1="88" y1="50" x2="232" y2="60" stroke="#333" stroke-width="1"/><line x1="88" y1="50" x2="232" y2="130" stroke="#333" stroke-width="1"/>
+    <line x1="88" y1="110" x2="232" y2="60" stroke="#333" stroke-width="1"/><line x1="88" y1="110" x2="232" y2="130" stroke="#444" stroke-width="2"/>
+    <line x1="88" y1="170" x2="232" y2="130" stroke="#333" stroke-width="1"/><line x1="88" y1="170" x2="232" y2="200" stroke="#444" stroke-width="2"/>
+    <line x1="88" y1="230" x2="232" y2="200" stroke="#333" stroke-width="1"/>
+    <line x1="268" y1="60" x2="412" y2="90" stroke="#444" stroke-width="2"/><line x1="268" y1="130" x2="412" y2="170" stroke="#444" stroke-width="2"/>
+    <line x1="268" y1="200" x2="412" y2="170" stroke="#333" stroke-width="1"/><line x1="268" y1="60" x2="412" y2="170" stroke="#333" stroke-width="1"/>
+    <line x1="268" y1="130" x2="412" y2="90" stroke="#333" stroke-width="1"/><line x1="268" y1="200" x2="412" y2="90" stroke="#333" stroke-width="1"/>
+  </svg>
+  <p style="max-width:700px;">Nodes are <span class="accent">tiny decision-makers</span>. Connections have <span class="accent">weights</span> — the network learns by adjusting these.</p>
+</div>
+
+<!-- S12: Deep Learning -->
+<div class="slide content" data-notes="Deep = many layers. More layers = can learn more complex patterns. That's literally it.">
+  <div class="day-badge">Day 2</div>
+  <h2>What is <span class="accent">Deep Learning</span>?</h2>
+  <p style="font-size:1.3rem; color:#fff; margin-bottom:20px;">"Just <span class="accent">more layers</span>"</p>
+  <div class="two-box">
+    <div class="box-card" style="text-align:center;">
+      <h3>Shallow Network</h3>
+      <svg width="200" height="120" viewBox="0 0 200 120">
+        <circle cx="30" cy="30" r="12" fill="none" stroke="#666" stroke-width="2"/><circle cx="30" cy="70" r="12" fill="none" stroke="#666" stroke-width="2"/><circle cx="30" cy="110" r="12" fill="none" stroke="#666" stroke-width="2"/>
+        <circle cx="170" cy="50" r="12" fill="none" stroke="#666" stroke-width="2"/><circle cx="170" cy="90" r="12" fill="none" stroke="#666" stroke-width="2"/>
+        <line x1="42" y1="30" x2="158" y2="50" stroke="#333"/><line x1="42" y1="30" x2="158" y2="90" stroke="#333"/>
+        <line x1="42" y1="70" x2="158" y2="50" stroke="#333"/><line x1="42" y1="70" x2="158" y2="90" stroke="#333"/>
+        <line x1="42" y1="110" x2="158" y2="50" stroke="#333"/><line x1="42" y1="110" x2="158" y2="90" stroke="#333"/>
+      </svg>
+      <p style="color:#888; font-size:0.9rem;">Simple patterns</p>
+    </div>
+    <div class="box-card" style="text-align:center; border-color:#E8003D;">
+      <h3>Deep Network</h3>
+      <svg width="260" height="120" viewBox="0 0 260 120">
+        <circle cx="20" cy="30" r="10" fill="none" stroke="#E8003D" stroke-width="2"/><circle cx="20" cy="70" r="10" fill="none" stroke="#E8003D" stroke-width="2"/><circle cx="20" cy="110" r="10" fill="none" stroke="#E8003D" stroke-width="2"/>
+        <circle cx="80" cy="25" r="10" fill="none" stroke="#666" stroke-width="2"/><circle cx="80" cy="60" r="10" fill="none" stroke="#666" stroke-width="2"/><circle cx="80" cy="95" r="10" fill="none" stroke="#666" stroke-width="2"/>
+        <circle cx="140" cy="35" r="10" fill="none" stroke="#666" stroke-width="2"/><circle cx="140" cy="70" r="10" fill="none" stroke="#666" stroke-width="2"/><circle cx="140" cy="105" r="10" fill="none" stroke="#666" stroke-width="2"/>
+        <circle cx="200" cy="45" r="10" fill="none" stroke="#666" stroke-width="2"/><circle cx="200" cy="80" r="10" fill="none" stroke="#666" stroke-width="2"/>
+        <circle cx="245" cy="60" r="10" fill="none" stroke="#E8003D" stroke-width="2"/>
+        <line x1="30" y1="30" x2="70" y2="25" stroke="#333"/><line x1="30" y1="70" x2="70" y2="60" stroke="#333"/><line x1="30" y1="110" x2="70" y2="95" stroke="#333"/>
+        <line x1="90" y1="25" x2="130" y2="35" stroke="#333"/><line x1="90" y1="60" x2="130" y2="70" stroke="#333"/><line x1="90" y1="95" x2="130" y2="105" stroke="#333"/>
+        <line x1="150" y1="35" x2="190" y2="45" stroke="#333"/><line x1="150" y1="70" x2="190" y2="80" stroke="#333"/>
+        <line x1="210" y1="45" x2="235" y2="60" stroke="#333"/><line x1="210" y1="80" x2="235" y2="60" stroke="#333"/>
+      </svg>
+      <p style="color:#E8003D; font-size:0.9rem; font-weight:700;">Complex patterns!</p>
+    </div>
+  </div>
+</div>
+
+<!-- S13: CNNs -->
+<div class="slide content" data-notes="A CNN looks at small patches of the image, not the whole thing at once. Like how you scan the road ahead. Filters detect edges, then curves, then road features.">
+  <div class="day-badge">Day 2</div>
+  <h2><span class="accent">CNNs</span>: Why Images Need Special Treatment</h2>
+  <svg width="700" height="200" viewBox="0 0 700 200" style="margin:20px auto; display:block;">
+    <rect x="20" y="30" width="120" height="120" fill="none" stroke="#666" stroke-width="2"/>
+    <line x1="40" y1="30" x2="40" y2="150" stroke="#333" stroke-width="0.5"/><line x1="60" y1="30" x2="60" y2="150" stroke="#333" stroke-width="0.5"/>
+    <line x1="80" y1="30" x2="80" y2="150" stroke="#333" stroke-width="0.5"/><line x1="100" y1="30" x2="100" y2="150" stroke="#333" stroke-width="0.5"/>
+    <line x1="120" y1="30" x2="120" y2="150" stroke="#333" stroke-width="0.5"/>
+    <line x1="20" y1="50" x2="140" y2="50" stroke="#333" stroke-width="0.5"/><line x1="20" y1="70" x2="140" y2="70" stroke="#333" stroke-width="0.5"/>
+    <line x1="20" y1="90" x2="140" y2="90" stroke="#333" stroke-width="0.5"/><line x1="20" y1="110" x2="140" y2="110" stroke="#333" stroke-width="0.5"/>
+    <line x1="20" y1="130" x2="140" y2="130" stroke="#333" stroke-width="0.5"/>
+    <rect x="40" y="50" width="40" height="40" fill="rgba(232,0,61,0.2)" stroke="#E8003D" stroke-width="2"/>
+    <text x="80" y="185" text-anchor="middle" fill="#888" font-size="12">IMAGE (96x96)</text>
+    <path d="M160 90 L240 90" stroke="#E8003D" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="250" y="55" width="70" height="70" rx="6" fill="rgba(232,0,61,0.1)" stroke="#E8003D" stroke-width="2"/>
+    <text x="285" y="85" text-anchor="middle" fill="#E8003D" font-size="11">FILTER</text>
+    <text x="285" y="105" text-anchor="middle" fill="#888" font-size="10">4x4</text>
+    <text x="285" y="185" text-anchor="middle" fill="#888" font-size="12">CONV FILTER</text>
+    <path d="M340 90 L420 90" stroke="#E8003D" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="380" y="80" text-anchor="middle" fill="#888" font-size="11">slides</text>
+    <text x="380" y="100" text-anchor="middle" fill="#888" font-size="11">across</text>
+    <rect x="440" y="40" width="90" height="100" rx="6" fill="none" stroke="#E8003D" stroke-width="2"/>
+    <rect x="450" y="50" width="12" height="12" fill="#E8003D" opacity="0.8"/><rect x="465" y="50" width="12" height="12" fill="#E8003D" opacity="0.3"/>
+    <rect x="480" y="50" width="12" height="12" fill="#E8003D" opacity="0.5"/><rect x="495" y="50" width="12" height="12" fill="#E8003D" opacity="0.1"/>
+    <rect x="450" y="65" width="12" height="12" fill="#E8003D" opacity="0.2"/><rect x="465" y="65" width="12" height="12" fill="#E8003D" opacity="0.9"/>
+    <rect x="480" y="65" width="12" height="12" fill="#E8003D" opacity="0.4"/><rect x="495" y="65" width="12" height="12" fill="#E8003D" opacity="0.7"/>
+    <rect x="450" y="80" width="12" height="12" fill="#E8003D" opacity="0.6"/><rect x="465" y="80" width="12" height="12" fill="#E8003D" opacity="0.3"/>
+    <rect x="480" y="80" width="12" height="12" fill="#E8003D" opacity="0.8"/><rect x="495" y="80" width="12" height="12" fill="#E8003D" opacity="0.2"/>
+    <text x="485" y="185" text-anchor="middle" fill="#888" font-size="12">FEATURE MAP</text>
+    <text x="600" y="60" fill="#ccc" font-size="12">Edge detector</text>
+    <text x="600" y="85" fill="#ccc" font-size="12">Curve detector</text>
+    <text x="600" y="110" fill="#ccc" font-size="12">Road detector</text>
+    <circle cx="585" cy="56" r="4" fill="#E8003D"/><circle cx="585" cy="81" r="4" fill="#E8003D" opacity="0.6"/><circle cx="585" cy="106" r="4" fill="#E8003D" opacity="0.3"/>
+  </svg>
+  <p style="max-width:700px;">A filter <span class="accent">slides across</span> the image, detecting features at every position.</p>
+</div>
+
+<!-- S14: Our Architecture -->
+<div class="slide content" data-notes="Walk through each layer. 96x96 compressed by Conv1 to 24x24, Conv2 to 21x21, MaxPool halves to 10x10. Flattened. Two FC layers compress to 5 action values.">
+  <div class="day-badge">Day 2</div>
+  <h2>Our <span class="accent">CNN Architecture</span></h2>
+  <div class="pipeline">
+    <div class="pipe-box highlight">Input<span class="dim">96x96x1</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box">Conv1<span class="dim">6 filters, 4x4</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box">Conv2<span class="dim">24 filters, 4x4</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box">MaxPool<span class="dim">2x2</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box">FC1<span class="dim">1000 neurons</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box">FC2<span class="dim">256 neurons</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box highlight">Output<span class="dim">5 actions</span></div>
+  </div>
+  <div class="glow-line" style="margin:20px auto;"></div>
+  <p style="color:#999;">Image &rarr; features &rarr; compressed features &rarr; <span class="accent">which action to take</span></p>
+</div>
+
+<!-- S15: Q-Values -->
+<div class="slide content" data-notes="Q-value = expected future reward from this action in this state. Higher Q = better action. The agent always picks the highest. The table makes it concrete.">
+  <div class="day-badge">Day 2</div>
+  <h2><span class="accent">Q-Values</span> Explained</h2>
+  <p style="font-size:1.3rem; color:#fff; margin-bottom:20px;">"How good is this action <span class="accent">right now</span>?"</p>
+  <table class="q-table">
+    <tr><th>Action</th><th>Q-Value</th><th></th></tr>
+    <tr><td>Do Nothing</td><td>0.10</td><td></td></tr>
+    <tr><td>Steer Left</td><td>0.30</td><td></td></tr>
+    <tr><td>Steer Right</td><td>0.20</td><td></td></tr>
+    <tr class="best"><td><strong>Gas</strong></td><td class="best"><strong>0.90</strong></td><td class="best">&#9668; PICK THIS</td></tr>
+    <tr><td>Brake</td><td>0.05</td><td></td></tr>
+  </table>
+  <p style="color:#888; margin-top:15px;">The agent always picks the action with the <span class="accent">highest</span> Q-value.</p>
+</div>
+
+<!-- S16: DQN -->
+<div class="slide dark" data-notes="DQN is just: feed the image through our CNN, get Q-values for each of the 5 actions, pick the best one. That's the whole algorithm.">
+  <div class="day-badge">Day 2</div>
+  <h2><span class="accent">DQN</span> = Q-Learning + CNN</h2>
+  <div class="pipeline" style="margin:30px auto;">
+    <div class="pipe-box" style="background:#111;">Screen<span class="dim">96x96 pixels</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box highlight" style="padding:18px 24px;">CNN<span class="dim">our network</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box" style="background:#111;">Q-Values<span class="dim">[0.1, 0.3, 0.2, 0.9, 0.05]</span></div><div class="pipe-arrow">&rarr;</div>
+    <div class="pipe-box highlight">Best Action<span class="dim">GAS!</span></div>
+  </div>
+  <div class="glow-line"></div>
+  <p style="color:#ccc; font-size:1.15rem; margin-top:15px;">Feed the screen through the CNN, get a score for each action, <span class="accent">pick the best one</span>.</p>
+</div>
+
+<!-- S17: Replay & Epsilon -->
+<div class="slide content" data-notes="Two key tricks that make DQN work. Replay buffer stores experiences for random sampling (breaks correlation). Epsilon-greedy controls explore vs exploit. Without these, DQN fails.">
+  <div class="day-badge">Day 2</div>
+  <h2>Two Key <span class="accent">Tricks</span></h2>
+  <div class="two-box">
+    <div class="box-card">
+      <h3>Experience Replay</h3>
+      <p style="color:#fff; font-size:1.1rem; margin-bottom:12px;">"The agent needs a <span class="accent">memory</span>"</p>
+      <div style="background:#0D0D0D; padding:12px; border-radius:6px; font-family:monospace; font-size:0.8rem; color:#888; line-height:1.8;">
+        buffer = [<br>&nbsp;&nbsp;(state, gas, +1.0, next),<br>&nbsp;&nbsp;(state, left, +0.3, next),<br>&nbsp;&nbsp;(state, brake, -0.5, next),<br>&nbsp;&nbsp;... 10,000 experiences<br>]
+      </div>
+      <p style="color:#888; font-size:0.9rem; margin-top:10px;">Learn from random past experiences</p>
+    </div>
+    <div class="box-card">
+      <h3>Epsilon-Greedy</h3>
+      <p style="color:#fff; font-size:1.1rem; margin-bottom:12px;">"Try new things or use <span class="accent">what works</span>?"</p>
+      <div style="margin:15px 0;">
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#888; margin-bottom:6px;"><span>EXPLORE</span><span>EXPLOIT</span></div>
+        <div style="width:100%; height:16px; background:linear-gradient(90deg, #E8003D, #333); border-radius:8px;"></div>
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#ccc; margin-top:8px;"><span>Random</span><span>Best known</span></div>
+      </div>
+      <p style="color:#888; font-size:0.9rem;">Start 50% random, gradually use learned knowledge</p>
+    </div>
+  </div>
+</div>
+
+<!-- S18: Training Check -->
+<div class="slide dark" data-notes="Pull up everyone's training. Compare numbers. Celebrate whoever has the least-negative reward. Early training is chaos — that's OK.">
+  <div class="speed-lines"></div>
+  <div class="day-badge">Day 2</div>
+  <h2 style="font-size:2.5rem;">Still <span class="accent">terrible</span>? That's normal!</h2>
+  <p style="font-size:1.4rem; color:#666; margin:15px 0;">The chaos is part of learning.</p>
+  <div class="curve-container">
+    <svg width="100%" viewBox="0 0 500 180">
+      <rect x="50" y="10" width="430" height="150" fill="none" stroke="#333" stroke-width="1"/>
+      <polyline fill="none" stroke="#E8003D" stroke-width="2.5" points="50,150 70,155 90,140 110,152 130,148 150,145 170,150 190,138 210,142 230,135 250,140 270,128 290,132 310,120 330,125 350,110 370,115 390,100 410,105 430,90 450,95 470,80"/>
+      <text x="120" y="135" fill="#666" font-size="10">chaos</text>
+      <text x="420" y="75" fill="#E8003D" font-size="10">getting better...</text>
+      <text x="260" y="178" text-anchor="middle" fill="#888" font-size="12">Episodes</text>
+    </svg>
+  </div>
+  <div class="progress-track"><div class="progress-fill" style="width:50%;"></div></div>
+  <p style="color:#666; margin-top:10px;">Day 2 of 4</p>
+</div>
+
+<!-- ========== DAY 3: READING THE TELEMETRY ========== -->
+
+<!-- S19: Day 3 Title -->
+<div class="slide dark" data-notes="Today we dig into training data — reward curves, reward shaping, hyperparameters. Then everyone experiments.">
+  <div class="checkered"></div><div class="speed-lines"></div>
+  <div class="day-badge">Day 3</div>
+  <div class="section-title">Reading the Telemetry</div>
+  <div class="section-sub">Reward Curves, Hyperparameters &amp; Experiments</div>
+  <div class="glow-line" style="margin-top:30px;"></div>
+</div>
+
+<!-- S20: Reward Curves -->
+<div class="slide content" data-notes="Open TensorBoard: tensorboard --logdir=logs. Show them how to read the curves. X-axis = episodes, Y-axis = reward.">
+  <div class="day-badge">Day 3</div>
+  <h2>Reading <span class="accent">Reward Curves</span></h2>
+  <p style="margin-bottom:10px; color:#ccc;">What TensorBoard shows us:</p>
+  <div class="curve-container">
+    <svg width="100%" viewBox="0 0 600 230">
+      <rect x="60" y="10" width="520" height="190" fill="none" stroke="#333" stroke-width="1"/>
+      <line x1="60" y1="200" x2="580" y2="200" stroke="#555"/><line x1="60" y1="10" x2="60" y2="200" stroke="#555"/>
+      <polyline fill="none" stroke="#E8003D" stroke-width="3" points="60,185 100,190 140,178 180,182 220,165 260,155 300,130 340,110 380,95 420,82 460,75 500,72 540,70 580,68"/>
+      <rect x="80" y="148" width="100" height="22" rx="4" fill="rgba(0,0,0,0.8)" stroke="#666" stroke-width="1"/>
+      <text x="130" y="163" text-anchor="middle" fill="#888" font-size="11">Early chaos</text>
+      <rect x="260" y="100" width="120" height="22" rx="4" fill="rgba(0,0,0,0.8)" stroke="#E8003D" stroke-width="1"/>
+      <text x="320" y="115" text-anchor="middle" fill="#E8003D" font-size="11">Learning begins!</text>
+      <rect x="470" y="42" width="80" height="22" rx="4" fill="rgba(0,0,0,0.8)" stroke="#666" stroke-width="1"/>
+      <text x="510" y="57" text-anchor="middle" fill="#888" font-size="11">Plateau</text>
+      <text x="320" y="225" text-anchor="middle" fill="#888" font-size="13">Episodes</text>
+    </svg>
+  </div>
+  <div class="code-block" style="font-size:0.9rem; max-width:400px;">tensorboard --logdir=logs</div>
+</div>
+
+<!-- S21: Reward Shaping -->
+<div class="slide content" data-notes="This is the secret sauce. Without shaping, the agent gets tiny reward per tile and nothing else. By adding +0.1 for gas and penalties, we guide the agent much faster.">
+  <div class="day-badge">Day 3</div>
+  <h2><span class="accent">Reward Shaping</span></h2>
+  <p style="margin-bottom:15px; color:#ccc;">The default reward is too <span class="accent">sparse</span> — we help the agent learn faster:</p>
+  <div class="cols" style="max-width:800px;">
+    <div class="col" style="text-align:center;">
+      <div style="background:#111; border-radius:10px; padding:20px;">
+        <div style="font-size:2rem; color:#0a0; font-family:'Arial Black',sans-serif;">+0.1</div>
+        <div style="color:#ccc; margin-top:8px;">GAS (forward)</div>
+        <div style="color:#666; font-size:0.85rem;">Encourage driving!</div>
+      </div>
+    </div>
+    <div class="col" style="text-align:center;">
+      <div style="background:#111; border-radius:10px; padding:20px;">
+        <div style="font-size:2rem; color:#E8003D; font-family:'Arial Black',sans-serif;">-0.05</div>
+        <div style="color:#ccc; margin-top:8px;">DO NOTHING</div>
+        <div style="color:#666; font-size:0.85rem;">Don't just sit there</div>
+      </div>
+    </div>
+    <div class="col" style="text-align:center;">
+      <div style="background:#111; border-radius:10px; padding:20px;">
+        <div style="font-size:2rem; color:#E8003D; font-family:'Arial Black',sans-serif;">-0.1</div>
+        <div style="color:#ccc; margin-top:8px;">BRAKE</div>
+        <div style="color:#666; font-size:0.85rem;">Stop over-braking</div>
+      </div>
+    </div>
+  </div>
+  <div class="glow-line" style="margin-top:25px;"></div>
+  <p style="color:#888; font-size:0.95rem;">Small nudges make a <span class="accent">huge</span> difference in learning speed.</p>
+</div>
+
+<!-- S22: Hyperparameters -->
+<div class="slide content" data-notes="These are the knobs we can turn. Think of them like car setup — suspension, tire pressure, wing angle. Small changes, big effects.">
+  <div class="day-badge">Day 3</div>
+  <h2><span class="accent">Hyperparameters</span>: The Tuning Knobs</h2>
+  <div class="knobs">
+    <div class="knob"><div class="knob-val">0.5 &rarr; 0.01</div><div class="knob-label">Epsilon</div></div>
+    <div class="knob"><div class="knob-val">0.0001</div><div class="knob-label">Learning Rate</div></div>
+    <div class="knob"><div class="knob-val">10,000</div><div class="knob-label">Replay Buffer</div></div>
+    <div class="knob"><div class="knob-val">64</div><div class="knob-label">Batch Size</div></div>
+    <div class="knob"><div class="knob-val">0.99</div><div class="knob-label">Gamma</div></div>
+    <div class="knob"><div class="knob-val">0.995</div><div class="knob-label">Epsilon Decay</div></div>
+  </div>
+  <p style="color:#888; margin-top:15px;">Like <span class="accent">car setup</span> — small changes, big effects.</p>
+</div>
+
+<!-- S23: Hands-on -->
+<div class="slide dark" data-notes="Split into groups. One group changes epsilon, another learning rate, another buffer size. Compare after 200 episodes. This is the fun part!">
+  <div class="speed-lines"></div>
+  <div class="day-badge">Day 3</div>
+  <h2>Hands-On: <span class="accent">Tweak &amp; Compare</span></h2>
+  <p style="font-size:1.3rem; color:#fff; margin-bottom:20px;">Everyone picks <span class="accent">ONE</span> thing to change!</p>
+  <table class="cmp-table" style="max-width:700px;">
+    <tr><th>Group</th><th>Change</th><th>Try This</th><th>Result?</th></tr>
+    <tr><td style="color:#E8003D; font-weight:700;">A</td><td>Epsilon start</td><td>0.8 or 0.3</td><td>???</td></tr>
+    <tr><td style="color:#E8003D; font-weight:700;">B</td><td>Learning rate</td><td>1e-3 or 1e-5</td><td>???</td></tr>
+    <tr><td style="color:#E8003D; font-weight:700;">C</td><td>Buffer size</td><td>1,000 or 50,000</td><td>???</td></tr>
+    <tr><td style="color:#E8003D; font-weight:700;">D</td><td>Batch size</td><td>16 or 128</td><td>???</td></tr>
+  </table>
+  <p style="color:#888; margin-top:20px;">Compare after ~200 episodes. Who learned fastest?</p>
+</div>
+
+<!-- S24: 4 Training Runs -->
+<div class="slide content" data-notes="Walk through what changed and why. Show the progression from run 1 (standard, poor) to run 4 (tuned, great). The lesson: iteration is how real ML works.">
+  <div class="day-badge">Day 3</div>
+  <h2>The <span class="accent">4 Training Runs</span></h2>
+  <table class="cmp-table">
+    <tr><th>Run</th><th>Episodes</th><th>Epsilon</th><th>Reward Shaping</th><th>Result</th></tr>
+    <tr><td>1</td><td>600</td><td>1 &rarr; 0.01, decay 0.99</td><td>Standard (none)</td><td style="color:#888;">Poor</td></tr>
+    <tr><td>2</td><td>600</td><td>0.5 &rarr; 0.01, decay 0.995</td><td>+0.1 forward, 50% gas bias</td><td style="color:#ccc;">Better</td></tr>
+    <tr><td>3</td><td>600</td><td>0.5 &rarr; 0.01, decay 0.995</td><td>+forward, -idle, -brake</td><td style="color:#fff;">Good</td></tr>
+    <tr><td style="color:#E8003D; font-weight:700;">4</td><td>~5000</td><td>0.2 &rarr; 0.01, decay 0.997</td><td>Same as Run 3</td><td style="color:#E8003D; font-weight:700;">Best!</td></tr>
+  </table>
+  <p style="color:#888; margin-top:15px;">ML is <span class="accent">iterative</span> — experiment, measure, improve, repeat.</p>
+  <div class="progress-track"><div class="progress-fill" style="width:75%;"></div></div>
+  <p style="color:#666; margin-top:10px;">Day 3 of 4</p>
+</div>
+
+<!-- ========== DAY 4: PODIUM ========== -->
+
+<!-- S25: Day 4 Title -->
+<div class="slide dark" data-notes="Final day! Today we celebrate results, do a retrospective, and look at what's next. This should feel like a victory lap.">
+  <div class="checkered"></div><div class="checkered-left"></div><div class="speed-lines"></div>
+  <div class="day-badge">Day 4</div>
+  <div class="section-title">Podium</div>
+  <div class="section-sub">Results, Retrospective &amp; What's Next</div>
+  <div class="glow-line" style="margin-top:30px;"></div>
+</div>
+
+<!-- S26: Final Results -->
+<div class="slide dark" data-notes="Run the best model live: python run.py runs/model4.pth. Let everyone watch. This is the payoff moment. Cheer!">
+  <div class="speed-lines"></div>
+  <div class="day-badge">Day 4</div>
+  <h2>Your AI Learned to <span class="accent">Race!</span></h2>
+  <div class="stats" style="margin:30px 0;">
+    <div class="stat"><div class="num">723.7</div><div class="label">Avg Reward</div></div>
+    <div class="stat"><div class="num">932.3</div><div class="label">Max Reward</div></div>
+    <div class="stat"><div class="num">600+</div><div class="label">Episodes</div></div>
+  </div>
+  <div class="podium">
+    <div class="podium-block p2"><span style="font-size:2rem;">2</span><br><span style="font-size:0.8rem;">Best Model</span></div>
+    <div class="podium-block p1"><span style="font-size:2.5rem;">1</span><br><span style="font-size:0.8rem;">Last Model</span></div>
+    <div class="podium-block p3"><span style="font-size:1.5rem;">3</span><br><span style="font-size:0.8rem;">Your Model?</span></div>
+  </div>
+  <div class="code-block" style="font-size:0.9rem; max-width:400px;">python run.py runs/model4.pth</div>
+</div>
+
+<!-- S27: What's Next -->
+<div class="slide content" data-notes="This is just the beginning. The same RL principles scale to incredibly complex problems. If they enjoyed this, there's a whole world to explore.">
+  <div class="day-badge">Day 4</div>
+  <h2>Where Does This <span class="accent">Go Next</span>?</h2>
+  <div class="cols" style="max-width:900px;">
+    <div class="col">
+      <h3>Better Algorithms</h3>
+      <ul><li>Double DQN</li><li>Dueling DQN</li><li>PPO</li><li>SAC</li></ul>
+    </div>
+    <div class="col">
+      <h3>Bigger Challenges</h3>
+      <ul><li>Trackmania (3D racing)</li><li>Gran Turismo (Sony AI)</li><li>Real-world robotics</li><li>Self-driving cars</li></ul>
+    </div>
+    <div class="col">
+      <h3>Famous RL Wins</h3>
+      <ul><li>AlphaGo</li><li>OpenAI Five (Dota 2)</li><li>AlphaFold</li><li>ChatGPT (RLHF!)</li></ul>
+    </div>
+  </div>
+  <div class="glow-line" style="margin-top:25px;"></div>
+  <p style="color:#888;">The same ideas you learned this week power <span class="accent">all of these</span>.</p>
+</div>
+
+<!-- S28: Closing -->
+<div class="slide dark" data-notes="Congratulate everyone! Hand out the resources list. Take a group photo with the best run on screen. They should be proud.">
+  <div class="checkered"></div><div class="checkered-left"></div><div class="speed-lines"></div>
+  <h1 style="font-size:2.8rem;">You Just Trained<br>an AI to <span class="accent">Race!</span></h1>
+  <div class="glow-line" style="margin:25px auto;"></div>
+  <div class="resources">
+    <h3 style="text-align:center; margin-bottom:15px;">Keep Learning</h3>
+    <ul>
+      <li><a href="https://stable-baselines3.readthedocs.io/">Stable-Baselines3</a> — RL algorithms made easy</li>
+      <li><a href="https://huggingface.co/learn/deep-rl-course/">HuggingFace RL Course</a> — free deep RL course</li>
+      <li><a href="https://gymnasium.farama.org/">Gymnasium</a> — more environments</li>
+      <li><a href="https://pytorch.org/tutorials/">PyTorch Tutorials</a> — deep learning fundamentals</li>
+    </ul>
+  </div>
+  <div class="progress-track" style="margin-top:30px;"><div class="progress-fill" style="width:100%;"></div></div>
+  <p style="color:#E8003D; margin-top:10px; font-weight:700;">COURSE COMPLETE</p>
+</div>
+
+</div>
+
+<div class="nav-bar" id="navBar"></div>
+<div class="slide-counter" id="counter">1 / 28</div>
+<div class="notes-panel" id="notesPanel">
+  <div class="notes-label">Speaker Notes (S to toggle)</div>
+  <div id="notesContent"></div>
+</div>
+
+<script>
+(function() {
+  var slides = document.querySelectorAll('.slide');
+  var navBar = document.getElementById('navBar');
+  var counter = document.getElementById('counter');
+  var notesPanel = document.getElementById('notesPanel');
+  var notesContent = document.getElementById('notesContent');
+  var current = 0;
+  var notesVisible = false;
+  var sectionStarts = [0, 8, 18, 24];
+
+  for (var i = 0; i < slides.length; i++) {
+    var dot = document.createElement('button');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '') + (sectionStarts.indexOf(i) >= 0 ? ' section-start' : '');
+    dot.title = 'Slide ' + (i + 1);
+    dot.setAttribute('data-idx', i);
+    dot.addEventListener('click', function() { goTo(parseInt(this.getAttribute('data-idx'))); });
+    navBar.appendChild(dot);
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= slides.length) return;
+    slides[current].classList.remove('active');
+    navBar.children[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    navBar.children[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    notesContent.textContent = slides[current].getAttribute('data-notes') || 'No notes for this slide.';
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === 's' || e.key === 'S') { notesVisible = !notesVisible; notesPanel.classList.toggle('visible', notesVisible); }
+  });
+
+  var touchX = 0;
+  document.addEventListener('touchstart', function(e) { touchX = e.touches[0].clientX; });
+  document.addEventListener('touchend', function(e) {
+    var d = touchX - e.changedTouches[0].clientX;
+    if (Math.abs(d) > 50) { d > 0 ? goTo(current + 1) : goTo(current - 1); }
+  });
+
+  notesContent.textContent = slides[0].getAttribute('data-notes') || '';
+})();
+</script>
+</body>
+</html>

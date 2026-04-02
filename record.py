@@ -9,7 +9,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using device: {device}")
 
 # Create the environment
-tmp_env = gym.make('CarRacing-v2', render_mode="rgb_array", continuous=False)
+tmp_env = gym.make('CarRacing-v3', render_mode="rgb_array", continuous=False)
 
 env = gym.wrappers.RecordVideo(tmp_env, "video", name_prefix="test-video", episode_trigger=lambda x: x % 2 == 0)
 

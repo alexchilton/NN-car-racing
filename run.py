@@ -2,86 +2,76 @@ import gymnasium as gym
 import torch
 import numpy as np
 import cv2
-import sys
-import torch.nn as nn
-from network import cnn
+import argparse
+from network import DQN
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+# --- Device setup ---
+if torch.backends.mps.is_available():
+    device = torch.device("mps")
+elif torch.cuda.is_available():
+    device = torch.device("cuda")
+else:
+    device = torch.device("cpu")
 print(f"Using device: {device}")
 
-# Create the environment
-env = gym.make('CarRacing-v2', render_mode="human", continuous=False)
-
-# Initialize the model
-input_channels = 1  # Grayscale input
-model = cnn().to(device)
-
-# Load the saved state dictionary
-# model.load_state_dict(torch.load('model_best.pth', map_location=device))
-
-
-# if len(sys.argv) > 1:
-#     if sys.argv[1] == '1':
-#         model.load_state_dict(torch.load('model_last.pth', map_location=device))
-
-    
-if len(sys.argv) > 1:
-    if sys.argv[1] == "0":
-        model.load_state_dict(torch.load('model_last.pth', map_location=device))
-    elif sys.argv[1] == "1":
-        model.load_state_dict(torch.load('runs/model.pth', map_location=device))
-    elif sys.argv[1] == "2":
-        model.load_state_dict(torch.load('runs/model1.pth', map_location=device))
-    elif sys.argv[1] == "3":
-        model.load_state_dict(torch.load('runs/model2.pth', map_location=device))
-    elif sys.argv[1] == "4":
-        model.load_state_dict(torch.load('runs/model3.pth', map_location=device))
-    elif sys.argv[1] == "5":
-        model.load_state_dict(torch.load('runs/model4.pth', map_location=device))
-
-model.eval()
 
 def preprocess_state(state):
+    """Convert RGB (96,96,3) to grayscale tensor (1,96,96), normalized to [0,1]."""
     if isinstance(state, np.ndarray) and state.shape == (96, 96, 3):
-        # Convert to grayscale
         state = cv2.cvtColor(state, cv2.COLOR_RGB2GRAY)
-        # Normalize pixel values
         state = state / 255.0
-        # Add channel dimension
         state = np.expand_dims(state, axis=0)
     elif not isinstance(state, torch.Tensor) or state.shape != (1, 96, 96):
         raise ValueError(f"Unexpected state shape: {state.shape}")
-    
-    # Convert to torch tensor if it's not already
+
     if not isinstance(state, torch.Tensor):
         state = torch.FloatTensor(state)
-    
+
     return state.to(device)
 
-def select_action_run(state):
+
+def select_action(model, state):
     with torch.no_grad():
-        action = model(state.unsqueeze(0)).squeeze()
-        return action.cpu().numpy().argmax()
+        q_values = model(state.unsqueeze(0)).squeeze()
+        return q_values.cpu().numpy().argmax()
 
-try:
-    # Run the environment
-    state, _ = env.reset()
-    state = preprocess_state(state)
-    total_reward = 0
 
-    for step in range(1000):  # Run for 1000 steps
-        action = select_action_run(state)
-        print(f"Step {step}, Action: {action}")
-        next_state, reward, terminated, truncated, _ = env.step(action)
-        total_reward += reward
-        state = preprocess_state(next_state)
-        print(f"Reward: {reward}, Total Reward: {total_reward}, Terminated: {terminated}, Truncated: {truncated}")
-        if terminated or truncated:
-            print("Episode finished")
-            break
+def main():
+    parser = argparse.ArgumentParser(description="Watch a trained DQN agent race")
+    parser.add_argument("model_path", nargs="?", default="models/model_best.pth",
+                        help="Path to saved model (default: models/model_best.pth)")
+    parser.add_argument("--episodes", type=int, default=5,
+                        help="Number of episodes to run (default: 5)")
+    args = parser.parse_args()
 
-    print(f"Run completed. Total Reward: {total_reward}")
-except Exception as e:
-    print(f"An error occurred: {e}")
-finally:
-    env.close()
+    # Load model
+    model = DQN().to(device)
+    model.load_state_dict(torch.load(args.model_path, map_location=device, weights_only=True))
+    model.eval()
+    print(f"Loaded model: {args.model_path}")
+
+    # Create environment with rendering
+    env = gym.make("CarRacing-v3", render_mode="human", continuous=False)
+
+    try:
+        for ep in range(args.episodes):
+            state, _ = env.reset()
+            state = preprocess_state(state)
+            total_reward = 0
+
+            for step in range(1000):
+                action = select_action(model, state)
+                next_state, reward, terminated, truncated, _ = env.step(action)
+                total_reward += reward
+                state = preprocess_state(next_state)
+
+                if terminated or truncated:
+                    break
+
+            print(f"Episode {ep + 1}/{args.episodes} | Reward: {total_reward:.1f}")
+    finally:
+        env.close()
+
+
+if __name__ == "__main__":
+    main()
