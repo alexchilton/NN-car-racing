@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI &amp; ML Quiz — Test Your Knowledge</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; background: #0D0D0D; color: #fff; font-family: Calibri, 'Segoe UI', Arial, sans-serif; }
+
+.deck { position: relative; width: 100vw; height: 100vh; }
+.slide {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 60px 80px; opacity: 0; pointer-events: none;
+  transition: opacity 0.45s ease; text-align: center;
+}
+.slide.active { opacity: 1; pointer-events: auto; }
+.slide.dark { background: #0D0D0D; }
+.slide.content { background: #1A1A1A; }
+
+h1, h2, .section-title { font-family: 'Arial Black', Impact, 'Helvetica Neue', sans-serif; text-transform: uppercase; letter-spacing: 2px; }
+h1 { font-size: 3.2rem; line-height: 1.1; }
+h2 { font-size: 2.2rem; margin-bottom: 30px; }
+h3 { font-size: 1.4rem; font-weight: 600; margin-bottom: 12px; color: #E8003D; }
+p, li { font-size: 1.15rem; line-height: 1.7; color: #ccc; }
+.accent { color: #E8003D; }
+.subtitle { font-size: 1.3rem; color: #999; margin-top: 12px; font-family: Calibri, Arial, sans-serif; text-transform: none; letter-spacing: 0; }
+.section-title { font-size: 3.5rem; color: #E8003D; text-shadow: 0 0 40px rgba(232,0,61,0.3); }
+.section-sub { font-size: 1.5rem; color: #666; margin-top: 15px; font-family: Calibri, Arial, sans-serif; text-transform: none; }
+.day-badge {
+  display: inline-block; background: #E8003D; color: #fff; padding: 6px 20px;
+  border-radius: 4px; font-size: 0.9rem; font-weight: 700; margin-bottom: 20px;
+  letter-spacing: 3px; text-transform: uppercase;
+}
+.glow-line {
+  width: 80%; max-width: 600px; height: 3px; margin: 20px auto;
+  background: linear-gradient(90deg, transparent, #E8003D, transparent); border-radius: 2px;
+}
+.checkered {
+  position: absolute; top: 0; right: 0; width: 120px; height: 100%;
+  background: repeating-conic-gradient(#222 0% 25%, transparent 0% 50%) 0 0 / 30px 30px;
+  opacity: 0.15;
+}
+.checkered-left {
+  position: absolute; top: 0; left: 0; width: 120px; height: 100%;
+  background: repeating-conic-gradient(#222 0% 25%, transparent 0% 50%) 0 0 / 30px 30px;
+  opacity: 0.15;
+}
+.speed-lines {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none;
+}
+.speed-lines::before, .speed-lines::after {
+  content: ''; position: absolute; background: linear-gradient(90deg, transparent, rgba(232,0,61,0.05), transparent);
+  height: 2px; width: 40%;
+}
+.speed-lines::before { top: 20%; left: -10%; transform: rotate(-2deg); }
+.speed-lines::after { bottom: 25%; right: -10%; transform: rotate(1deg); }
+
+.nav-bar {
+  position: fixed; bottom: 0; left: 0; width: 100%; height: 50px;
+  background: rgba(13,13,13,0.95); border-top: 1px solid #222;
+  display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 100;
+}
+.nav-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: #333;
+  cursor: pointer; transition: all 0.3s; border: none; padding: 0;
+}
+.nav-dot.active { background: #E8003D; transform: scale(1.3); }
+.nav-dot.section-start { width: 14px; height: 14px; }
+.slide-counter {
+  position: fixed; bottom: 60px; right: 30px; font-size: 0.85rem;
+  color: #555; z-index: 100; font-family: 'SF Mono', monospace;
+}
+.notes-panel {
+  position: fixed; bottom: 50px; left: 0; width: 100%; max-height: 180px;
+  background: rgba(0,0,0,0.95); border-top: 2px solid #E8003D;
+  padding: 16px 40px; font-size: 0.95rem; color: #ccc; z-index: 99;
+  transform: translateY(100%); transition: transform 0.3s ease;
+  overflow-y: auto; line-height: 1.6;
+}
+.notes-panel.visible { transform: translateY(0); }
+.notes-label { color: #E8003D; font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+
+/* Quiz-specific styles */
+.question-text {
+  font-size: 1.35rem; color: #fff; max-width: 800px; margin-bottom: 30px;
+  line-height: 1.6; font-style: italic;
+}
+.question-text::before { content: '\201C'; color: #E8003D; font-size: 2rem; vertical-align: -4px; margin-right: 4px; }
+.question-text::after { content: '\201D'; color: #E8003D; font-size: 2rem; vertical-align: -4px; margin-left: 4px; }
+
+.answer-grid {
+  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+  max-width: 900px; margin-bottom: 24px;
+}
+.answer-btn {
+  background: #111; border: 2px solid #333; border-radius: 12px;
+  padding: 18px 28px; min-width: 200px; cursor: pointer;
+  font-size: 1.05rem; color: #ccc; font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+  transition: all 0.3s ease; text-align: center;
+}
+.answer-btn:hover:not(.locked) {
+  border-color: #E8003D; color: #fff; background: rgba(232,0,61,0.08);
+}
+.answer-btn.selected {
+  border-color: #E8003D; color: #fff; background: rgba(232,0,61,0.12);
+  box-shadow: 0 0 12px rgba(232,0,61,0.2);
+}
+.answer-btn.correct {
+  border-color: #00cc66; color: #fff; background: rgba(0,204,102,0.12);
+  box-shadow: 0 0 16px rgba(0,204,102,0.3);
+}
+.answer-btn.wrong {
+  border-color: #333; color: #555; background: #0a0a0a;
+}
+.answer-btn.locked { cursor: default; }
+
+.reveal-btn {
+  background: #E8003D; color: #fff; border: none; border-radius: 8px;
+  padding: 12px 36px; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  font-family: 'Arial Black', Impact, sans-serif; text-transform: uppercase;
+  letter-spacing: 2px; transition: all 0.3s ease;
+}
+.reveal-btn:hover { background: #ff1a50; box-shadow: 0 0 20px rgba(232,0,61,0.4); }
+.reveal-btn:disabled { background: #333; color: #666; cursor: default; box-shadow: none; }
+
+.explanation {
+  max-width: 700px; margin-top: 20px; padding: 16px 24px;
+  background: rgba(0,204,102,0.08); border-left: 3px solid #00cc66;
+  border-radius: 0 8px 8px 0; text-align: left;
+  font-size: 1rem; color: #aaa; line-height: 1.6;
+  opacity: 0; transition: opacity 0.4s ease; pointer-events: none;
+}
+.explanation.visible { opacity: 1; pointer-events: auto; }
+.explanation strong { color: #00cc66; }
+
+.q-number {
+  font-size: 0.85rem; color: #555; text-transform: uppercase; letter-spacing: 3px;
+  margin-bottom: 10px; font-family: 'SF Mono', monospace;
+}
+
+.score-display {
+  font-size: 4rem; font-family: 'Arial Black', Impact, sans-serif;
+  color: #E8003D; margin: 20px 0;
+}
+.score-label {
+  font-size: 1.3rem; color: #999; margin-bottom: 10px;
+}
+.score-message {
+  font-size: 1.2rem; color: #ccc; margin-top: 16px; max-width: 600px;
+}
+
+.instructions-grid {
+  display: flex; gap: 30px; max-width: 800px; margin: 20px auto; flex-wrap: wrap; justify-content: center;
+}
+.instruction-card {
+  flex: 1; min-width: 280px; background: #111; border: 1px solid #333;
+  border-radius: 12px; padding: 28px; text-align: left;
+}
+.instruction-card h3 { margin-bottom: 10px; }
+
+.reminder-cards {
+  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+  max-width: 900px; margin-top: 20px;
+}
+.reminder-card {
+  background: #111; border: 1px solid #333; border-radius: 10px;
+  padding: 16px 22px; min-width: 180px; text-align: center;
+}
+.reminder-card .rc-label { font-size: 0.85rem; color: #E8003D; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.reminder-card .rc-text { font-size: 0.95rem; color: #888; }
+
+@media print {
+  .slide { opacity: 1 !important; pointer-events: auto !important; position: relative !important; page-break-after: always; height: auto; min-height: 100vh; }
+  .nav-bar, .slide-counter, .notes-panel { display: none !important; }
+  body { overflow: visible; }
+}
+@media (max-width: 768px) {
+  .slide { padding: 30px 24px; }
+  h1 { font-size: 2rem; } h2 { font-size: 1.5rem; }
+  .section-title { font-size: 2.2rem; }
+  .answer-grid { flex-direction: column; align-items: center; }
+  .answer-btn { min-width: 260px; width: 100%; max-width: 340px; }
+  .instructions-grid { flex-direction: column; }
+  .reminder-cards { flex-direction: column; align-items: center; }
+  .question-text { font-size: 1.1rem; }
+  .score-display { font-size: 3rem; }
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- S1: Title -->
+<div class="slide dark active" data-notes="Welcome to the quiz! This is a fun, low-pressure way to check understanding of AI vs ML concepts and ML types. Encourage discussion.">
+  <div class="checkered"></div><div class="checkered-left"></div><div class="speed-lines"></div>
+  <div class="day-badge">Quiz Time</div>
+  <h1>AI &amp; ML<br><span class="accent">Quiz</span></h1>
+  <div class="glow-line"></div>
+  <p class="subtitle">Test Your Knowledge</p>
+</div>
+
+<!-- S2: How It Works -->
+<div class="slide content" data-notes="Explain the format: click an answer, then click REVEAL. No pressure — this is for learning, not grading. Two sections: AI-or-ML, then what type of ML.">
+  <div class="day-badge">Instructions</div>
+  <h2>How It <span class="accent">Works</span></h2>
+  <div class="instructions-grid">
+    <div class="instruction-card">
+      <h3>1. Pick Your Answer</h3>
+      <p style="font-size:1rem;">Read the scenario and click the answer you think is correct. Your selection will highlight.</p>
+    </div>
+    <div class="instruction-card">
+      <h3>2. Click REVEAL</h3>
+      <p style="font-size:1rem;">Hit the red <strong style="color:#E8003D;">REVEAL</strong> button to check. The correct answer glows green and an explanation appears.</p>
+    </div>
+  </div>
+  <div class="glow-line" style="margin-top:30px;"></div>
+  <p style="color:#999; margin-top:16px; font-size:1.05rem;"><span class="accent">Part 1:</span> AI or ML? &nbsp;→&nbsp; <span class="accent">Part 2:</span> What Type of ML?</p>
+  <p style="color:#666; font-size:0.95rem; margin-top:8px;">12 questions total — your score is tracked at the end!</p>
+</div>
+
+<!-- S3: Q1 — AI or ML? -->
+<div class="slide content" data-notes="Classic supervised ML — labelled photos of stop signs are the training data. The model learns the mapping from image to label."
+     data-question="1" data-correct="1" data-section="1">
+  <div class="day-badge">Part 1 · AI or ML?</div>
+  <div class="q-number">Question 1 of 12</div>
+  <p class="question-text">A self-driving car that recognises stop signs after being trained on millions of labelled photos</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">AI (not ML)</button>
+    <button class="answer-btn" data-answer="1">Machine Learning</button>
+    <button class="answer-btn" data-answer="2">Neither — Just Software</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Machine Learning!</strong> Trained on labelled data — classic supervised ML.</div>
+</div>
+
+<!-- S4: Q2 — AI or ML? -->
+<div class="slide content" data-notes="This is AI but not ML — the rules are hand-coded by programmers. No learning happens. Good example of expert systems."
+     data-question="2" data-correct="0" data-section="1">
+  <div class="day-badge">Part 1 · AI or ML?</div>
+  <div class="q-number">Question 2 of 12</div>
+  <p class="question-text">A chess engine that evaluates every possible move using hand-coded rules</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">AI (not ML)</button>
+    <button class="answer-btn" data-answer="1">Machine Learning</button>
+    <button class="answer-btn" data-answer="2">Neither — Just Software</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>AI (not ML)!</strong> It's intelligent, but the rules were programmed by humans — no learning involved.</div>
+</div>
+
+<!-- S5: Q3 — AI or ML? -->
+<div class="slide content" data-notes="The filter adapts based on user behaviour — it's learning from data over time. This is online ML."
+     data-question="3" data-correct="1" data-section="1">
+  <div class="day-badge">Part 1 · AI or ML?</div>
+  <div class="q-number">Question 3 of 12</div>
+  <p class="question-text">An email filter that learns what spam looks like from your inbox over time</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">AI (not ML)</button>
+    <button class="answer-btn" data-answer="1">Machine Learning</button>
+    <button class="answer-btn" data-answer="2">Neither — Just Software</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Machine Learning!</strong> It learns from your behaviour — the model updates with new data.</div>
+</div>
+
+<!-- S6: Q4 — AI or ML? -->
+<div class="slide content" data-notes="A calculator is pure software — no intelligence, no learning. It just executes a formula."
+     data-question="4" data-correct="2" data-section="1">
+  <div class="day-badge">Part 1 · AI or ML?</div>
+  <div class="q-number">Question 4 of 12</div>
+  <p class="question-text">A calculator app that solves 2 + 2</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">AI (not ML)</button>
+    <button class="answer-btn" data-answer="1">Machine Learning</button>
+    <button class="answer-btn" data-answer="2">Neither — Just Software</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Neither — Just Software!</strong> It follows a fixed formula — no intelligence, no learning.</div>
+</div>
+
+<!-- S7: Q5 — AI or ML? -->
+<div class="slide content" data-notes="YouTube's recommendation engine learns from massive user behaviour data — collaborative filtering and deep learning at scale."
+     data-question="5" data-correct="1" data-section="1">
+  <div class="day-badge">Part 1 · AI or ML?</div>
+  <div class="q-number">Question 5 of 12</div>
+  <p class="question-text">YouTube recommending videos based on what millions of users have watched</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">AI (not ML)</button>
+    <button class="answer-btn" data-answer="1">Machine Learning</button>
+    <button class="answer-btn" data-answer="2">Neither — Just Software</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Machine Learning!</strong> Learns patterns from massive user behaviour data.</div>
+</div>
+
+<!-- S8: Q6 — AI or ML? -->
+<div class="slide content" data-notes="A fixed-schedule thermostat just follows a timetable — no decisions being made, no learning. Contrast with a Nest thermostat which DOES use ML."
+     data-question="6" data-correct="2" data-section="1">
+  <div class="day-badge">Part 1 · AI or ML?</div>
+  <div class="q-number">Question 6 of 12</div>
+  <p class="question-text">A thermostat that follows a fixed schedule: 20°C at 7am, 18°C at 11pm</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">AI (not ML)</button>
+    <button class="answer-btn" data-answer="1">Machine Learning</button>
+    <button class="answer-btn" data-answer="2">Neither — Just Software</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Neither — Just Software!</strong> It follows fixed rules set by a human — no decisions, no learning.</div>
+</div>
+
+<!-- S9: Section Divider -->
+<div class="slide dark" data-notes="Transition to Part 2. Quickly recap the three types: Supervised uses labelled data, Unsupervised finds hidden patterns, RL learns by trial and error with rewards.">
+  <div class="checkered"></div><div class="checkered-left"></div><div class="speed-lines"></div>
+  <div class="section-title">Part 2</div>
+  <h2 style="margin-top:10px;">What Type of <span class="accent">ML</span>?</h2>
+  <div class="glow-line" style="margin:25px auto;"></div>
+  <div class="reminder-cards">
+    <div class="reminder-card">
+      <div class="rc-label">Supervised</div>
+      <div class="rc-text">Labelled data with correct answers</div>
+    </div>
+    <div class="reminder-card">
+      <div class="rc-label">Unsupervised</div>
+      <div class="rc-text">Find patterns — no labels</div>
+    </div>
+    <div class="reminder-card">
+      <div class="rc-label">Reinforcement</div>
+      <div class="rc-text">Trial &amp; error with rewards</div>
+    </div>
+  </div>
+</div>
+
+<!-- S10: Q7 — Type of ML -->
+<div class="slide content" data-notes="Classic supervised learning — training data has labels (cat/dog). The model learns the mapping from input image to output label."
+     data-question="7" data-correct="0" data-section="2">
+  <div class="day-badge">Part 2 · Type of ML</div>
+  <div class="q-number">Question 7 of 12</div>
+  <p class="question-text">Training a model with 10,000 photos labelled 'cat' or 'dog'</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">Supervised</button>
+    <button class="answer-btn" data-answer="1">Unsupervised</button>
+    <button class="answer-btn" data-answer="2">Reinforcement Learning</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Supervised!</strong> You give the model the correct answers — it learns the mapping from image to label.</div>
+</div>
+
+<!-- S11: Q8 — Type of ML -->
+<div class="slide content" data-notes="Unsupervised clustering — no labels given. The algorithm finds natural groupings. K-means or similar."
+     data-question="8" data-correct="1" data-section="2">
+  <div class="day-badge">Part 2 · Type of ML</div>
+  <div class="q-number">Question 8 of 12</div>
+  <p class="question-text">Grouping Spotify listeners into music taste clusters — without telling the algorithm what the groups should be</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">Supervised</button>
+    <button class="answer-btn" data-answer="1">Unsupervised</button>
+    <button class="answer-btn" data-answer="2">Reinforcement Learning</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Unsupervised!</strong> No labels — the algorithm finds natural groupings on its own.</div>
+</div>
+
+<!-- S12: Q9 — Type of ML -->
+<div class="slide content" data-notes="Classic RL — the robot tries different actions, gets a score, and learns which movements work. Trial and error with a reward signal."
+     data-question="9" data-correct="2" data-section="2">
+  <div class="day-badge">Part 2 · Type of ML</div>
+  <div class="q-number">Question 9 of 12</div>
+  <p class="question-text">A robot arm learning to pick up objects by trying different movements and getting a score</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">Supervised</button>
+    <button class="answer-btn" data-answer="1">Unsupervised</button>
+    <button class="answer-btn" data-answer="2">Reinforcement Learning</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Reinforcement Learning!</strong> Trial and error with a reward signal — classic RL.</div>
+</div>
+
+<!-- S13: Q10 — Type of ML -->
+<div class="slide content" data-notes="Supervised regression — the historical data has known temperatures (labels). The model learns the relationship between inputs and the temperature outcome."
+     data-question="10" data-correct="0" data-section="2">
+  <div class="day-badge">Part 2 · Type of ML</div>
+  <div class="q-number">Question 10 of 12</div>
+  <p class="question-text">Predicting tomorrow's temperature using 50 years of historical weather data with known temperatures</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">Supervised</button>
+    <button class="answer-btn" data-answer="1">Unsupervised</button>
+    <button class="answer-btn" data-answer="2">Reinforcement Learning</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Supervised!</strong> Historical data has labels — past temperatures are the 'answers'.</div>
+</div>
+
+<!-- S14: Q11 — Type of ML -->
+<div class="slide content" data-notes="Unsupervised anomaly detection — no labelled fraud examples. The model learns what 'normal' looks like and flags anything that deviates."
+     data-question="11" data-correct="1" data-section="2">
+  <div class="day-badge">Part 2 · Type of ML</div>
+  <div class="q-number">Question 11 of 12</div>
+  <p class="question-text">Detecting unusual credit card transactions without any labelled fraud examples</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">Supervised</button>
+    <button class="answer-btn" data-answer="1">Unsupervised</button>
+    <button class="answer-btn" data-answer="2">Reinforcement Learning</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Unsupervised!</strong> No fraud labels — the model finds anomalies by spotting patterns that don't fit.</div>
+</div>
+
+<!-- S15: Q12 — Type of ML -->
+<div class="slide content" data-notes="This is exactly what we're doing in the course! The car drives, gets rewards for staying on track, and learns — textbook RL."
+     data-question="12" data-correct="2" data-section="2">
+  <div class="day-badge">Part 2 · Type of ML</div>
+  <div class="q-number">Question 12 of 12</div>
+  <p class="question-text">Our AI car learning to race in CarRacing-v2!</p>
+  <div class="answer-grid">
+    <button class="answer-btn" data-answer="0">Supervised</button>
+    <button class="answer-btn" data-answer="1">Unsupervised</button>
+    <button class="answer-btn" data-answer="2">Reinforcement Learning</button>
+  </div>
+  <button class="reveal-btn" disabled>Reveal</button>
+  <div class="explanation"><strong>Reinforcement Learning!</strong> It drives, gets rewards, and learns — exactly what we're doing in this course!</div>
+</div>
+
+<!-- S16: Final Score -->
+<div class="slide dark" data-notes="Celebrate everyone's score! Emphasise that getting questions wrong is fine — that's how learning works (just like RL!). The important thing is understanding why."
+     id="scoreSlide">
+  <div class="checkered"></div><div class="checkered-left"></div><div class="speed-lines"></div>
+  <div class="day-badge">Quiz Complete</div>
+  <h2>How Did You <span class="accent">Do</span>?</h2>
+  <div class="score-display" id="scoreDisplay">0 / 12</div>
+  <div class="score-label">Correct Answers</div>
+  <div class="glow-line" style="margin:20px auto;"></div>
+  <p class="score-message" id="scoreMessage"></p>
+</div>
+
+</div>
+
+<div class="nav-bar" id="navBar"></div>
+<div class="slide-counter" id="counter">1 / 16</div>
+<div class="notes-panel" id="notesPanel">
+  <div class="notes-label">Speaker Notes (S to toggle)</div>
+  <div id="notesContent"></div>
+</div>
+
+<script>
+(function() {
+  var slides = document.querySelectorAll('.slide');
+  var navBar = document.getElementById('navBar');
+  var counter = document.getElementById('counter');
+  var notesPanel = document.getElementById('notesPanel');
+  var notesContent = document.getElementById('notesContent');
+  var current = 0;
+  var notesVisible = false;
+  var sectionStarts = [0, 2, 9, 15];
+
+  var score = 0;
+  var answered = {};
+
+  for (var i = 0; i < slides.length; i++) {
+    var dot = document.createElement('button');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '') + (sectionStarts.indexOf(i) >= 0 ? ' section-start' : '');
+    dot.title = 'Slide ' + (i + 1);
+    dot.setAttribute('data-idx', i);
+    dot.addEventListener('click', function() { goTo(parseInt(this.getAttribute('data-idx'))); });
+    navBar.appendChild(dot);
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= slides.length) return;
+    slides[current].classList.remove('active');
+    navBar.children[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    navBar.children[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    notesContent.textContent = slides[current].getAttribute('data-notes') || 'No notes for this slide.';
+    if (slides[current].id === 'scoreSlide') updateScore();
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === 's' || e.key === 'S') { notesVisible = !notesVisible; notesPanel.classList.toggle('visible', notesVisible); }
+  });
+
+  var touchX = 0;
+  document.addEventListener('touchstart', function(e) { touchX = e.touches[0].clientX; });
+  document.addEventListener('touchend', function(e) {
+    var d = touchX - e.changedTouches[0].clientX;
+    if (Math.abs(d) > 50) { d > 0 ? goTo(current + 1) : goTo(current - 1); }
+  });
+
+  notesContent.textContent = slides[0].getAttribute('data-notes') || '';
+
+  // Quiz logic
+  var questionSlides = document.querySelectorAll('.slide[data-question]');
+  questionSlides.forEach(function(slide) {
+    var qNum = slide.getAttribute('data-question');
+    var correctIdx = slide.getAttribute('data-correct');
+    var btns = slide.querySelectorAll('.answer-btn');
+    var revealBtn = slide.querySelector('.reveal-btn');
+    var explanation = slide.querySelector('.explanation');
+
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (answered[qNum]) return;
+        btns.forEach(function(b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        revealBtn.disabled = false;
+      });
+    });
+
+    revealBtn.addEventListener('click', function() {
+      if (answered[qNum]) return;
+      var selected = slide.querySelector('.answer-btn.selected');
+      if (!selected) return;
+
+      answered[qNum] = true;
+      var userAnswer = selected.getAttribute('data-answer');
+      var isCorrect = userAnswer === correctIdx;
+      if (isCorrect) score++;
+
+      btns.forEach(function(b) {
+        b.classList.add('locked');
+        if (b.getAttribute('data-answer') === correctIdx) {
+          b.classList.add('correct');
+        } else {
+          b.classList.add('wrong');
+        }
+      });
+      if (isCorrect) {
+        selected.classList.remove('wrong');
+      }
+
+      explanation.classList.add('visible');
+      revealBtn.disabled = true;
+      revealBtn.textContent = isCorrect ? '✓ Correct!' : '✗ Not quite';
+      revealBtn.style.background = isCorrect ? '#00cc66' : '#555';
+    });
+  });
+
+  function updateScore() {
+    var display = document.getElementById('scoreDisplay');
+    var message = document.getElementById('scoreMessage');
+    display.textContent = score + ' / 12';
+
+    var msg;
+    if (score === 12) msg = '🏆 Perfect lap! You nailed every single question — champion material!';
+    else if (score >= 10) msg = '🏁 Incredible run! You clearly understand AI and ML inside out.';
+    else if (score >= 7) msg = '🚗 Solid drive! You\'ve got a great grip on the fundamentals.';
+    else if (score >= 4) msg = '🔧 Decent start! A few pit stops needed, but you\'re on the right track.';
+    else msg = '⛽ Time to refuel! Review the slides and give it another go — you\'ll get there!';
+    message.textContent = msg;
+  }
+})();
+</script>
+</body>
+</html>
